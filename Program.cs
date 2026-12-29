@@ -12,6 +12,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
+using System.Globalization;
 
 namespace DiscordGameDetector;
 
@@ -40,6 +41,7 @@ public class DetectableGame
     {
         ["Minecraft"] = "minecraft.windows.exe",
         ["Minecraft: Java Edition"] = "MinecraftLauncher.exe",
+        ["MinecraftLauncher.exe"] = "minecraft.windows.exe",
         ["Minecraft Preview"] = "MinecraftLauncher.exe",
         ["Minecraft: Java & Bedrock Edition"] = "MinecraftLauncher.exe",
         ["Minecraft Dungeons"] = "dungeons-win64-shipping.exe",
@@ -50,6 +52,12 @@ public class DetectableGame
         ["Minecraft: Story Mode - A Telltale Games Series: Season Pass Disc"] = "MinecraftLauncher.exe",
         ["Minecraft: Story Mode Season Two - Episode 1: Hero in Residence"] = "MinecraftLauncher.exe",
     };
+
+    // Публичный доступ к ExeOverrides для Manual Mode.
+    public static bool TryGetOverride(string name, out string? exe)
+    {
+        return ExeOverrides.TryGetValue(name, out exe);
+    }
 
     public string ExeName
     {
@@ -228,10 +236,156 @@ public static class ThemeManager
     }
 }
 
+// ---------- Локализация ----------
+public enum AppLanguage { Auto, Russian, English }
+
+public static class LocalizationManager
+{
+    private static readonly Dictionary<string, Dictionary<string, string>> Strings = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ru"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AppTitle"] = "Discord Game Detector — Fake Process Launcher",
+            ["TosWarning"] = "! ВНИМАНИЕ: Это может нарушать Условия обслуживания Discord (ToS). Используйте на свой страх и риск. Мы не несем ответственности за блокировки аккаунтов.",
+            ["SearchLabel"] = "Поиск игры:",
+            ["ThemeLabel"] = "Тема:",
+            ["LanguageLabel"] = "Язык:",
+            ["ThemeAuto"] = "Авто",
+            ["ThemeLight"] = "Светлая",
+            ["ThemeDark"] = "Тёмная",
+            ["LangRussian"] = "Русский",
+            ["LangEnglish"] = "English",
+            ["ColumnGame"] = "Игра",
+            ["ColumnExecutable"] = "Исполняемый файл",
+            ["ColumnType"] = "Тип",
+            ["ColumnStatus"] = "Статус",
+            ["BtnRun"] = "Run (выбранную)",
+            ["BtnStop"] = "Stop (выбранную)",
+            ["BtnRefresh"] = "Обновить список",
+            ["ManualLabel"] = "Manual Mode (имя процесса):",
+            ["BtnManualRun"] = "Run Manual",
+            ["BtnManualStop"] = "Stop Manual",
+            ["LogLabel"] = "Лог:",
+            ["StatusReady"] = "Готово",
+            ["MsgNoGameSelected"] = "Не выбрана игра.",
+            ["MsgEnterExeName"] = "Введите имя исполняемого файла.",
+            ["MsgManualNotFound"] = "Manual: {0} — не найдено в detectable.json, Discord может не отобразить",
+            ["MsgAlreadyRunningSystem"] = "{0} уже запущен в системе.",
+            ["MsgAlreadyRunningApp"] = "{0} уже запущен этим приложением.",
+            ["MsgCopying"] = "[1/4] Копирование: {0}",
+            ["MsgStarting"] = "[2/4] Запуск процесса: {0} (путь: {1})",
+            ["MsgWaitingWindow"] = "[3/4] Окно: ожидание создания (PID={1}, имя процесса: {0})",
+            ["MsgWindowShown"] = "[4/4] Окно {0} ({1}) показано в углу экрана 160x90 (HWND=0x{2:X})",
+            ["MsgWindowNotFound"] = "[4/4] Не удалось найти окно для {0} ({1})",
+            ["MsgWindowShowFailed"] = "Не удалось показать окно {0}: {1}",
+            ["MsgStarted"] = "Запущен: {0} ({1}) PID={2}",
+            ["MsgErrorStart"] = "Ошибка запуска {0}: {1}",
+            ["MsgStackTrace"] = "  StackTrace: {0}",
+            ["MsgStopped"] = "Остановлен: {0} PID={1}",
+            ["MsgErrorStop"] = "Ошибка остановки {0}: {1}",
+            ["MsgNotRunningApp"] = "{0} не запущен этим приложением.",
+            ["MsgSteamNotFound"] = "Steam не найден (steamapps). Укажите путь вручную.",
+            ["MsgCacheBad"] = "Кэш битый, качаем с сети: {0}",
+            ["MsgCacheStack"] = "  StackTrace: {0}",
+            ["MsgLoadingNetwork"] = "Загрузка списка detectable-игр с Discord API...",
+            ["MsgLoadedNetwork"] = "Загружено {0} игр из сети. Кэш: {1}",
+            ["MsgNetworkUnavailable"] = "Сеть недоступна: {0}. Используем встроенный список.",
+            ["MsgErrorLoad"] = "Ошибка загрузки: {0}",
+            ["MsgErrorLoadStack"] = "  StackTrace: {0}",
+            ["MsgFallbackBuiltIn"] = "Используем встроенный список.",
+            ["MsgCreatedManifest"] = "Создан appmanifest: {0}",
+            ["MsgCreateManifestFailed"] = "Не удалось создать appmanifest: {0}",
+        },
+        ["en"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AppTitle"] = "Discord Game Detector — Fake Process Launcher",
+            ["TosWarning"] = "! WARNING: This may violate Discord's Terms of Service. Use at your own risk. We are not responsible for account bans.",
+            ["SearchLabel"] = "Search game:",
+            ["ThemeLabel"] = "Theme:",
+            ["LanguageLabel"] = "Language:",
+            ["ThemeAuto"] = "Auto",
+            ["ThemeLight"] = "Light",
+            ["ThemeDark"] = "Dark",
+            ["LangRussian"] = "Русский",
+            ["LangEnglish"] = "English",
+            ["ColumnGame"] = "Game",
+            ["ColumnExecutable"] = "Executable",
+            ["ColumnType"] = "Type",
+            ["ColumnStatus"] = "Status",
+            ["BtnRun"] = "Run (selected)",
+            ["BtnStop"] = "Stop (selected)",
+            ["BtnRefresh"] = "Refresh list",
+            ["ManualLabel"] = "Manual Mode (process name):",
+            ["BtnManualRun"] = "Run Manual",
+            ["BtnManualStop"] = "Stop Manual",
+            ["LogLabel"] = "Log:",
+            ["StatusReady"] = "Ready",
+            ["MsgNoGameSelected"] = "No game selected.",
+            ["MsgEnterExeName"] = "Enter an executable file name.",
+            ["MsgManualNotFound"] = "Manual: {0} — not found in detectable.json, Discord may not display it",
+            ["MsgAlreadyRunningSystem"] = "{0} is already running in the system.",
+            ["MsgAlreadyRunningApp"] = "{0} is already running by this application.",
+            ["MsgCopying"] = "[1/4] Copying: {0}",
+            ["MsgStarting"] = "[2/4] Starting process: {0} (path: {1})",
+            ["MsgWaitingWindow"] = "[3/4] Window: waiting for creation (PID={1}, process name: {0})",
+            ["MsgWindowShown"] = "[4/4] Window {0} ({1}) shown at screen corner 160x90 (HWND=0x{2:X})",
+            ["MsgWindowNotFound"] = "[4/4] Could not find window for {0} ({1})",
+            ["MsgWindowShowFailed"] = "Failed to show window {0}: {1}",
+            ["MsgStarted"] = "Started: {0} ({1}) PID={2}",
+            ["MsgErrorStart"] = "Error starting {0}: {1}",
+            ["MsgStackTrace"] = "  StackTrace: {0}",
+            ["MsgStopped"] = "Stopped: {0} PID={1}",
+            ["MsgErrorStop"] = "Error stopping {0}: {1}",
+            ["MsgNotRunningApp"] = "{0} is not running by this application.",
+            ["MsgSteamNotFound"] = "Steam not found (steamapps). Specify path manually.",
+            ["MsgCacheBad"] = "Cache corrupted, downloading from network: {0}",
+            ["MsgCacheStack"] = "  StackTrace: {0}",
+            ["MsgLoadingNetwork"] = "Loading detectable games list from Discord API...",
+            ["MsgLoadedNetwork"] = "Loaded {0} games from network. Cache: {1}",
+            ["MsgNetworkUnavailable"] = "Network unavailable: {0}. Using built-in list.",
+            ["MsgErrorLoad"] = "Load error: {0}",
+            ["MsgErrorLoadStack"] = "  StackTrace: {0}",
+            ["MsgFallbackBuiltIn"] = "Using built-in list.",
+            ["MsgCreatedManifest"] = "Created appmanifest: {0}",
+            ["MsgCreateManifestFailed"] = "Failed to create appmanifest: {0}",
+        },
+    };
+
+    public static AppLanguage Current { get; set; } = AppLanguage.Auto;
+
+    private static string CurrentLanguageCode()
+    {
+        if (Current == AppLanguage.Russian) return "ru";
+        if (Current == AppLanguage.English) return "en";
+        // Auto: определить по текущей культуре UI Windows
+        try
+        {
+            var ci = CultureInfo.CurrentUICulture;
+            if (ci.Name.StartsWith("ru", StringComparison.OrdinalIgnoreCase)) return "ru";
+        }
+        catch { }
+        return "en";
+    }
+
+    public static string L(string key)
+    {
+        var code = CurrentLanguageCode();
+        if (Strings.TryGetValue(code, out var dict) && dict.TryGetValue(key, out var val))
+            return val;
+        return key;
+    }
+
+    public static string L(string key, params object[] args)
+    {
+        return string.Format(L(key), args);
+    }
+}
+
 // ---------- Настройки ----------
 public class AppSettings
 {
     public AppTheme Theme { get; set; } = AppTheme.Auto;
+    public AppLanguage Language { get; set; } = AppLanguage.Auto;
 }
 
 public static class SettingsStore
@@ -285,6 +439,8 @@ public class MainForm : Form
 
     private bool gamesLoaded = false;
     private AppSettings settings = new();
+    private AppLanguage language = AppLanguage.Auto;
+    private bool isApplying = false;
 
     private TextBox searchBox = null!;
     private ListView gameList = null!;
@@ -292,8 +448,13 @@ public class MainForm : Form
     private Button btnStop = null!;
     private Button btnRefresh = null!;
     private ComboBox cboTheme = null!;
+    private ComboBox cboLanguage = null!;
     private TextBox txtManualExe = null!;
     private Label lblManual = null!;
+    private Label lblSearch = null!;
+    private Label lblTheme = null!;
+    private Label lblLanguage = null!;
+    private Label lblLog = null!;
     private Button btnManual = null!;
     private Button btnStopManual = null!;
     private ListBox logList = null!;
@@ -304,12 +465,14 @@ public class MainForm : Form
     {
         settings = SettingsStore.Load();
         ThemeManager.Current = settings.Theme;
+        language = settings.Language;
+        LocalizationManager.Current = settings.Language;
 
         gamesDir = Path.Combine(appDir, "games");
         detectableJsonPath = Path.Combine(appDir, "detectable.json");
         settingsPath = Path.Combine(appDir, "settings.json");
 
-        Text = "Discord Game Detector — Fake Process Launcher";
+        Text = LocalizationManager.L("AppTitle");
         Size = new Size(900, 650);
         MinimumSize = new Size(700, 500);
         StartPosition = FormStartPosition.CenterScreen;
@@ -318,6 +481,21 @@ public class MainForm : Form
         ThemeManager.ApplyToControl(this);
 
         BuildUI();
+
+        // Применяем язык к UI (без перезапуска).
+        ApplyLanguage();
+
+        // Применяем тему к только что созданным контролам.
+        ApplyTheme();
+
+        // Иконка формы и окна.
+        try
+        {
+            var iconPath = Path.Combine(appDir, "icon.ico");
+            if (File.Exists(iconPath))
+                Icon = new Icon(iconPath);
+        }
+        catch { }
 
         // Подписка на смену темы Windows (для режима Авто).
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
@@ -347,7 +525,7 @@ public class MainForm : Form
 
         lblTos = new Label
         {
-            Text = "! ВНИМАНИЕ: Это может нарушать Условия обслуживания Discord (ToS). Используйте на свой страх и риск. Мы не несем ответственности за блокировки аккаунтов.",
+            Text = LocalizationManager.L("TosWarning"),
             ForeColor = Color.DarkRed,
             Font = new Font(Font.FontFamily, 9f, FontStyle.Bold),
             Dock = DockStyle.Fill,
@@ -362,12 +540,13 @@ public class MainForm : Form
         var topBar = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
+            ColumnCount = 3,
             RowCount = 1,
             Padding = new Padding(0, 0, 0, 8),
         };
-        topBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 70));
-        topBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30));
+        topBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        topBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+        topBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
 
         var searchPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 0, 8, 0) };
         var searchInner = new TableLayoutPanel
@@ -379,7 +558,7 @@ public class MainForm : Form
         };
         searchInner.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         searchInner.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        var lblSearch = new Label { Text = "Поиск игры:", AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(0, 4, 8, 4) };
+        lblSearch = new Label { Text = LocalizationManager.L("SearchLabel"), AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(0, 4, 8, 4) };
         searchBox = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0) };
         searchBox.TextChanged += (_, _) => PopulateListSafe(searchBox.Text);
         searchInner.Controls.Add(lblSearch, 0, 0);
@@ -396,12 +575,12 @@ public class MainForm : Form
         };
         themeInner.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         themeInner.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        var lblTheme = new Label { Text = "Тема:", AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(0, 4, 8, 4) };
+        lblTheme = new Label { Text = LocalizationManager.L("ThemeLabel"), AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(0, 4, 8, 4) };
         cboTheme = new ComboBox
         {
             Dock = DockStyle.Fill,
             DropDownStyle = ComboBoxStyle.DropDownList,
-            Items = { "Авто", "Светлая", "Тёмная" },
+            Items = { LocalizationManager.L("ThemeAuto"), LocalizationManager.L("ThemeLight"), LocalizationManager.L("ThemeDark") },
             SelectedIndex = (int)settings.Theme,
             Margin = new Padding(0),
         };
@@ -416,8 +595,40 @@ public class MainForm : Form
         themeInner.Controls.Add(cboTheme, 1, 0);
         themePanel.Controls.Add(themeInner);
 
+        var languagePanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8, 0, 0, 0) };
+        var languageInner = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            AutoSize = true,
+        };
+        languageInner.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        languageInner.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        lblLanguage = new Label { Text = LocalizationManager.L("LanguageLabel"), AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(0, 4, 8, 4) };
+        cboLanguage = new ComboBox
+        {
+            Dock = DockStyle.Fill,
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Items = { LocalizationManager.L("LangRussian"), LocalizationManager.L("LangEnglish") },
+            SelectedIndex = (int)settings.Language,
+            Margin = new Padding(0),
+        };
+        cboLanguage.SelectedIndexChanged += (_, _) =>
+        {
+            language = (AppLanguage)cboLanguage.SelectedIndex;
+            LocalizationManager.Current = language;
+            settings.Language = language;
+            SettingsStore.Save(settings);
+            ApplyLanguage();
+        };
+        languageInner.Controls.Add(lblLanguage, 0, 0);
+        languageInner.Controls.Add(cboLanguage, 1, 0);
+        languagePanel.Controls.Add(languageInner);
+
         topBar.Controls.Add(searchPanel, 0, 0);
         topBar.Controls.Add(themePanel, 1, 0);
+        topBar.Controls.Add(languagePanel, 2, 0);
         mainPanel.Controls.Add(topBar, 0, 1);
 
         // Список игр
@@ -429,10 +640,10 @@ public class MainForm : Form
             MultiSelect = false,
             HeaderStyle = ColumnHeaderStyle.Clickable,
         };
-        gameList.Columns.Add("Игра", 240);
-        gameList.Columns.Add("Исполняемый файл", 200);
-        gameList.Columns.Add("Тип", 80);
-        gameList.Columns.Add("Статус", 100);
+        gameList.Columns.Add(LocalizationManager.L("ColumnGame"), 240);
+        gameList.Columns.Add(LocalizationManager.L("ColumnExecutable"), 200);
+        gameList.Columns.Add(LocalizationManager.L("ColumnType"), 80);
+        gameList.Columns.Add(LocalizationManager.L("ColumnStatus"), 100);
         gameList.ColumnClick += (_, e) =>
         {
             gameList.ListViewItemSorter = new ListViewItemComparer(e.Column);
@@ -450,11 +661,11 @@ public class MainForm : Form
             FlowDirection = FlowDirection.LeftToRight,
             AutoSize = true,
         };
-        btnRun = new Button { Text = "Run (выбранную)", Width = 150, Height = 34 };
+        btnRun = new Button { Text = LocalizationManager.L("BtnRun"), Width = 150, Height = 34 };
         btnRun.Click += (_, _) => RunSelected();
-        btnStop = new Button { Text = "Stop (выбранную)", Width = 150, Height = 34, Enabled = false };
+        btnStop = new Button { Text = LocalizationManager.L("BtnStop"), Width = 150, Height = 34, Enabled = false };
         btnStop.Click += (_, _) => StopSelected();
-        btnRefresh = new Button { Text = "Обновить список", Width = 150, Height = 34 };
+        btnRefresh = new Button { Text = LocalizationManager.L("BtnRefresh"), Width = 150, Height = 34 };
         btnRefresh.Click += (_, _) =>
         {
             gamesLoaded = false;
@@ -479,11 +690,11 @@ public class MainForm : Form
         manualLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         manualLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        lblManual = new Label { Text = "Manual Mode (имя процесса):", Dock = DockStyle.Fill, Padding = new Padding(0, 4, 8, 4) };
+        lblManual = new Label { Text = LocalizationManager.L("ManualLabel"), Dock = DockStyle.Fill, Padding = new Padding(0, 4, 8, 4) };
         txtManualExe = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0) };
-        btnManual = new Button { Text = "Run Manual", Width = 120, Height = 30, Dock = DockStyle.Fill };
+        btnManual = new Button { Text = LocalizationManager.L("BtnManualRun"), Width = 120, Height = 30, Dock = DockStyle.Fill };
         btnManual.Click += (_, _) => RunManual();
-        btnStopManual = new Button { Text = "Stop Manual", Width = 120, Height = 30, Dock = DockStyle.Fill, Enabled = false };
+        btnStopManual = new Button { Text = LocalizationManager.L("BtnManualStop"), Width = 120, Height = 30, Dock = DockStyle.Fill, Enabled = false };
         btnStopManual.Click += (_, _) => StopManual();
 
         manualLayout.Controls.Add(lblManual, 0, 0);
@@ -508,13 +719,13 @@ public class MainForm : Form
         logLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         logLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        var lblLog = new Label { Text = "Лог:", Dock = DockStyle.Fill, Padding = new Padding(0, 2, 0, 2) };
+        lblLog = new Label { Text = LocalizationManager.L("LogLabel"), Dock = DockStyle.Fill, Padding = new Padding(0, 2, 0, 2) };
         logList = new ListBox
         {
             Dock = DockStyle.Fill,
             IntegralHeight = false,
         };
-        lblStatus = new Label { Text = "Готово", Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 4), AutoSize = false, Height = 20 };
+        lblStatus = new Label { Text = LocalizationManager.L("StatusReady"), Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 4), AutoSize = false, Height = 20 };
 
         logLayout.Controls.Add(lblLog, 0, 0);
         logLayout.Controls.Add(logList, 0, 1);
@@ -528,13 +739,98 @@ public class MainForm : Form
 
     private void ApplyTheme()
     {
-        ThemeManager.ApplyToControl(this);
-        ThemeManager.ApplyToListView(gameList);
-        lblStatus.BackColor = ThemeManager.Back;
-        lblStatus.ForeColor = ThemeManager.Fore;
-        lblTos.BackColor = Color.LightYellow; // Keep warning banner visible regardless of theme.
+        if (isApplying) return;
+        isApplying = true;
+        try
+        {
+            ThemeManager.ApplyToControl(this);
+            ThemeManager.ApplyToListView(gameList);
+            lblStatus.BackColor = ThemeManager.Back;
+            lblStatus.ForeColor = ThemeManager.Fore;
+            lblTos.BackColor = Color.LightYellow;
+            lblTos.ForeColor = Color.Black; // Контрастно и в тёмной, и в светлой теме
+            Invalidate();
+            Refresh();
+        }
+        finally
+        {
+            isApplying = false;
+        }
+    }
+
+    private void ApplyLanguage()
+    {
+        if (isApplying) return;
+        isApplying = true;
+        try
+        {
+            // Заголовок формы
+            Text = LocalizationManager.L("AppTitle");
+
+        // ToS
+        if (lblTos != null && !lblTos.IsDisposed)
+            lblTos.Text = LocalizationManager.L("TosWarning");
+
+        // Подписи
+        if (lblSearch != null && !lblSearch.IsDisposed)
+            lblSearch.Text = LocalizationManager.L("SearchLabel");
+        if (lblTheme != null && !lblTheme.IsDisposed)
+            lblTheme.Text = LocalizationManager.L("ThemeLabel");
+        if (lblLanguage != null && !lblLanguage.IsDisposed)
+            lblLanguage.Text = LocalizationManager.L("LanguageLabel");
+        if (lblManual != null && !lblManual.IsDisposed)
+            lblManual.Text = LocalizationManager.L("ManualLabel");
+        if (lblLog != null && !lblLog.IsDisposed)
+            lblLog.Text = LocalizationManager.L("LogLabel");
+
+        // ComboBox тем
+        if (cboTheme != null && !cboTheme.IsDisposed)
+        {
+            cboTheme.Items.Clear();
+            cboTheme.Items.Add(LocalizationManager.L("ThemeAuto"));
+            cboTheme.Items.Add(LocalizationManager.L("ThemeLight"));
+            cboTheme.Items.Add(LocalizationManager.L("ThemeDark"));
+            cboTheme.SelectedIndex = (int)ThemeManager.Current;
+        }
+
+        // ComboBox языков
+        if (cboLanguage != null && !cboLanguage.IsDisposed)
+        {
+            cboLanguage.Items.Clear();
+            cboLanguage.Items.Add(LocalizationManager.L("LangRussian"));
+            cboLanguage.Items.Add(LocalizationManager.L("LangEnglish"));
+            cboLanguage.SelectedIndex = (int)LocalizationManager.Current;
+        }
+
+        // Кнопки
+        if (btnRun != null && !btnRun.IsDisposed) btnRun.Text = LocalizationManager.L("BtnRun");
+        if (btnStop != null && !btnStop.IsDisposed) btnStop.Text = LocalizationManager.L("BtnStop");
+        if (btnRefresh != null && !btnRefresh.IsDisposed) btnRefresh.Text = LocalizationManager.L("BtnRefresh");
+        if (btnManual != null && !btnManual.IsDisposed) btnManual.Text = LocalizationManager.L("BtnManualRun");
+        if (btnStopManual != null && !btnStopManual.IsDisposed) btnStopManual.Text = LocalizationManager.L("BtnManualStop");
+
+        // Колонки ListView
+        if (gameList != null && !gameList.IsDisposed && gameList.Columns.Count >= 4)
+        {
+            gameList.Columns[0].Text = LocalizationManager.L("ColumnGame");
+            gameList.Columns[1].Text = LocalizationManager.L("ColumnExecutable");
+            gameList.Columns[2].Text = LocalizationManager.L("ColumnType");
+            gameList.Columns[3].Text = LocalizationManager.L("ColumnStatus");
+        }
+
+        // Статус
+        if (lblStatus != null && !lblStatus.IsDisposed)
+            lblStatus.Text = LocalizationManager.L("StatusReady");
+
+        // Перезаполнить список, чтобы обновить статусы/имена
+        PopulateListSafe(searchBox?.Text ?? "");
         Invalidate();
         Refresh();
+        }
+        finally
+        {
+            isApplying = false;
+        }
     }
 
     private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
@@ -587,8 +883,8 @@ public class MainForm : Form
                 }
                 catch (Exception ex)
                 {
-                    Log($"Кэш битый, качаем с сети: {ex.Message}");
-                    Log($"  StackTrace: {ex.StackTrace}");
+                    Log(LocalizationManager.L("MsgCacheBad", ex.Message));
+                    Log(LocalizationManager.L("MsgCacheStack", ex.StackTrace));
                     games = await FetchFromNetworkAsync();
                 }
             }
@@ -603,8 +899,8 @@ public class MainForm : Form
         }
         catch (Exception ex)
         {
-            Log($"Ошибка загрузки: {ex.Message}");
-            Log($"  StackTrace: {ex.StackTrace}");
+            Log(LocalizationManager.L("MsgErrorLoad", ex.Message));
+            Log(LocalizationManager.L("MsgErrorLoadStack", ex.StackTrace));
             allGames = BuiltInGames();
             PopulateListSafe("");
         }
@@ -614,17 +910,17 @@ public class MainForm : Form
     {
         try
         {
-            Log("Загрузка списка detectable-игр с Discord API...");
+            Log(LocalizationManager.L("MsgLoadingNetwork"));
             var json = await httpClient.GetStringAsync(DiscordApiUrl);
             var games = JsonSerializer.Deserialize<List<DetectableGame>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
 
             try { File.WriteAllText(detectableJsonPath, json); } catch { }
-            Log($"Загружено {games.Count} игр из сети. Кэш: {detectableJsonPath}");
+            Log(LocalizationManager.L("MsgLoadedNetwork", games.Count, detectableJsonPath));
             return games;
         }
         catch (Exception ex)
         {
-            Log($"Сеть недоступна: {ex.Message}. Используем встроенный список.");
+            Log(LocalizationManager.L("MsgNetworkUnavailable", ex.Message));
             return BuiltInGames();
         }
     }
@@ -757,15 +1053,52 @@ public class MainForm : Form
     private void RunSelected()
     {
         var game = GetSelectedGame();
-        if (game == null) { Log("Не выбрана игра."); return; }
+        if (game == null) { Log(LocalizationManager.L("MsgNoGameSelected")); return; }
         RunGame(game);
     }
 
     private void RunManual()
     {
-        var name = txtManualExe.Text.Trim();
-        if (string.IsNullOrEmpty(name)) { Log("Введите имя исполняемого файла."); return; }
-        var game = new DetectableGame { Name = "Manual: " + name, Executables = new[] { new ExecutableInfo { Name = name, Os = "win32" } } };
+        var rawName = txtManualExe.Text.Trim();
+        if (string.IsNullOrEmpty(rawName)) { Log(LocalizationManager.L("MsgEnterExeName")); return; }
+
+        string exeToRun;
+        bool known;
+
+        // 1. ExeOverrides — известные имена (в т.ч. MinecraftLauncher.exe → minecraft.windows.exe)
+        if (DetectableGame.TryGetOverride(rawName, out var overrideExe))
+        {
+            exeToRun = overrideExe;
+            known = true;
+        }
+        // 2. Поиск в detectable.json — по имени игры или по имени исполняемого файла в записи
+        else
+        {
+            var match = allGames.FirstOrDefault(g =>
+                string.Equals(g.Name, rawName, StringComparison.OrdinalIgnoreCase) ||
+                (g.Executables?.Any(e => e != null && string.Equals(e.Name, rawName, StringComparison.OrdinalIgnoreCase)) == true));
+            if (match != null)
+            {
+                exeToRun = match.ExeName;
+                known = true;
+            }
+            else
+            {
+                exeToRun = rawName;
+                known = false;
+            }
+        }
+
+        if (!known)
+        {
+            Log(LocalizationManager.L("MsgManualNotFound", rawName));
+        }
+
+        var game = new DetectableGame
+        {
+            Name = "Manual: " + rawName,
+            Executables = new[] { new ExecutableInfo { Name = exeToRun, Os = "win32" } }
+        };
         RunGame(game, manual: true);
     }
 
@@ -778,9 +1111,23 @@ public class MainForm : Form
 
     private void StopManual()
     {
-        var name = txtManualExe.Text.Trim();
-        if (string.IsNullOrEmpty(name)) return;
-        StopGameByName(name);
+        var rawName = txtManualExe.Text.Trim();
+        if (string.IsNullOrEmpty(rawName)) return;
+
+        string exeToStop;
+        if (DetectableGame.TryGetOverride(rawName, out var overrideExe))
+        {
+            exeToStop = overrideExe;
+        }
+        else
+        {
+            var match = allGames.FirstOrDefault(g =>
+                string.Equals(g.Name, rawName, StringComparison.OrdinalIgnoreCase) ||
+                (g.Executables?.Any(e => e != null && string.Equals(e.Name, rawName, StringComparison.OrdinalIgnoreCase)) == true));
+            exeToStop = match != null ? match.ExeName : rawName;
+        }
+
+        StopGameByName(exeToStop);
     }
 
     private void RunGame(DetectableGame game, bool manual = false)
@@ -792,14 +1139,14 @@ public class MainForm : Form
             // Проверка: процесс с таким именем уже запущен в системе?
             if (ProcessAlreadyRunning(game.ExeNameNoExt))
             {
-                Log($"{exeName} уже запущен в системе.");
+                Log(LocalizationManager.L("MsgAlreadyRunningSystem", exeName));
                 UpdateStatusColumn();
                 UpdateStopButton();
                 return;
             }
             if (runningByName.ContainsKey(exeName))
             {
-                Log($"{exeName} уже запущен этим приложением.");
+                Log(LocalizationManager.L("MsgAlreadyRunningApp", exeName));
                 return;
             }
 
@@ -813,7 +1160,7 @@ public class MainForm : Form
                 var steamApps = DetectSteamAppsDir();
                 if (steamApps == null)
                 {
-                    Log("Steam не найден (steamapps). Укажите путь вручную.");
+                    Log(LocalizationManager.L("MsgSteamNotFound"));
                     return;
                 }
                 targetExe = Path.Combine(steamApps, "common", game.Name, exeName);
@@ -827,10 +1174,10 @@ public class MainForm : Form
                 workingDir = gamesDir;
             }
 
-            Log($"[1/4] Копирование: {targetExe}");
+            Log(LocalizationManager.L("MsgCopying", targetExe));
             File.Copy(exePath, targetExe, overwrite: true);
 
-            Log($"[2/4] Запуск процесса: {exeName} (путь: {targetExe})");
+            Log(LocalizationManager.L("MsgStarting", exeName, targetExe));
             var psi = new ProcessStartInfo
             {
                 FileName = targetExe,
@@ -847,11 +1194,11 @@ public class MainForm : Form
             runningByPid[proc.Id] = proc;
             runningByName[exeName] = proc;
 
-            Log($"[3/4] Окно: ожидание создания (PID={proc.Id}, имя процесса: {exeName})");
+            Log(LocalizationManager.L("MsgWaitingWindow", exeName, proc.Id));
 
             Task.Run(() => PositionWindowVisible(proc, game.DisplayName, exeName));
 
-            Log($"Запущен: {game.DisplayName} ({exeName}) PID={proc.Id}");
+            Log(LocalizationManager.L("MsgStarted", game.DisplayName, exeName, proc.Id));
             UpdateStatusColumn();
             UpdateStopButton();
 
@@ -863,8 +1210,8 @@ public class MainForm : Form
         }
         catch (Exception ex)
         {
-            Log($"Ошибка запуска {game.DisplayName}: {ex.Message}");
-            Log($"  StackTrace: {ex.StackTrace}");
+            Log(LocalizationManager.L("MsgErrorStart", game.DisplayName, ex.Message));
+            Log(LocalizationManager.L("MsgStackTrace", ex.StackTrace));
         }
     }
 
@@ -882,7 +1229,7 @@ public class MainForm : Form
 
     private void StopGameByName(string exeName)
     {
-        if (!runningByName.TryGetValue(exeName, out var proc)) { Log($"{exeName} не запущен этим приложением."); return; }
+        if (!runningByName.TryGetValue(exeName, out var proc)) { Log(LocalizationManager.L("MsgNotRunningApp", exeName)); return; }
         StopProcess(proc, exeName);
     }
 
@@ -894,11 +1241,11 @@ public class MainForm : Form
             proc.WaitForExit(3000);
             runningByPid.Remove(proc.Id);
             runningByName.Remove(label);
-            Log($"Остановлен: {label} PID={proc.Id}");
+            Log(LocalizationManager.L("MsgStopped", label, proc.Id));
         }
         catch (Exception ex)
         {
-            Log($"Ошибка остановки {label}: {ex.Message}");
+            Log(LocalizationManager.L("MsgErrorStop", label, ex.Message));
         }
         finally
         {
@@ -923,7 +1270,7 @@ public class MainForm : Form
 
         if (hWnd == IntPtr.Zero)
         {
-            Log($"[4/4] Не удалось найти окно для {gameName} ({exeName})");
+            Log(LocalizationManager.L("MsgWindowNotFound", gameName, exeName));
             return;
         }
 
@@ -932,11 +1279,11 @@ public class MainForm : Form
             // Делаем окно маленьким и видимым в углу экрана (Discord требует видимое окно)
             SetWindowPos(hWnd, IntPtr.Zero, 0, 0, 160, 90, 0x0004 | 0x0010); // SWP_NOZORDER | SWP_NOACTIVATE
             ShowWindow(hWnd, 5); // SW_SHOW
-            Log($"[4/4] Окно {gameName} ({exeName}) показано в углу экрана 160x90 (HWND=0x{hWnd.ToInt64():X})");
+            Log(LocalizationManager.L("MsgWindowShown", gameName, exeName, hWnd.ToInt64()));
         }
         catch (Exception ex)
         {
-            Log($"Не удалось показать окно {gameName}: {ex.Message}");
+            Log(LocalizationManager.L("MsgWindowShowFailed", gameName, ex.Message));
         }
     }
 
@@ -972,11 +1319,11 @@ public class MainForm : Form
         try
         {
             File.WriteAllText(manifestPath, acf);
-            Log($"Создан appmanifest: {manifestPath}");
+            Log(LocalizationManager.L("MsgCreatedManifest", manifestPath));
         }
         catch (Exception ex)
         {
-            Log($"Не удалось создать appmanifest: {ex.Message}");
+            Log(LocalizationManager.L("MsgCreateManifestFailed", ex.Message));
         }
     }
 
