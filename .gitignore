@@ -1,0 +1,9 @@
+bin/
+obj/
+detectable.json
+games/
+settings.json
+*.user
+*.suo
+.vs/
+publish/
