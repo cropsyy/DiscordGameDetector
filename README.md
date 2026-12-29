@@ -1,59 +1,67 @@
 # Discord Game Detector
 
-Утилита для Discord, которая запускает «фейковые» процессы игр, чтобы Discord показывал статус **«Играет в …»** (Game Activity) в профиле.
+[Русская версия: README.ru.md](README.ru.md)
 
-## Зачем это нужно
+A Windows utility that launches "fake" game processes so Discord shows **"Playing …" (Game Activity)** status in your profile without actually installing the games.
 
-Иногда хочется, чтобы в Discord отображался статус игры, но саму игру устанавливать не хочется или она недоступна. Программа копирует свою же копию под именем целевого процесса и запускает его — Discord видит процесс и подтягивает статус и иконку из своего списка detectable-игр.
+## What is this
 
-## Что внутри
+Sometimes you want Discord to display a game status, but you don't want to install the game itself or it's unavailable. The program copies its own executable under the target process name and runs it — Discord sees the process and pulls the status and icon from its detectable-games list.
 
-- Загружает список detectable-игр с Discord API (`https://discord.com/api/applications/detectable`) и кэширует его в `detectable.json`.
-- Ищет игру по имени, запускает процесс с аргументом `--fakegame`.
-- Окно фейк-процесса размером 160×90 в углу экрана — Discord требует видимое окно для детекта.
-- Кнопки Run / Stop для игр из списка, ручной ввод любого имени процесса (Manual Mode), лог этапов запуска [1/4]…[4/4].
-- Поддержка всех версий Minecraft (Java Edition, Bedrock, Dungeons, Legends, Story Mode, Preview и др.) с правильными именами исполняемых файлов из списка Discord.
-- Steam-игры: копирует процесс в `steamapps/common/<игра>/` и создаёт `appmanifest_<appid>.acf`.
+## Features
 
-## Переключатель языка и темы
+- Loads the detectable-games list from the Discord API (`https://discord.com/api/applications/detectable`) and caches it in `detectable.json`.
+- Finds a game by name and launches the process with the `--fakegame` argument.
+- Fake-process window sized 160×90 in the corner of the screen — Discord requires a visible window for detection.
+- Run / Stop buttons for games from the list, manual process name input (Manual Mode), and a staged run log [1/4]…[4/4].
+- Support for all Minecraft versions (Java Edition, Bedrock, Dungeons, Legends, Story Mode, Preview, etc.) with correct executable names from the Discord list.
+- Steam games: copies the process into `steamapps/common/<game>/` and creates `appmanifest_<appid>.acf`.
 
-- **Язык:** Русский / English. Автоматически определяется по языку системы Windows, выбор сохраняется в `settings.json`.
-- **Тема:** Авто / Светлая / Тёмная. В режиме «Авто» следует за оформлением Windows, выбор сохраняется в `settings.json`.
+## Languages and themes
 
-## Как пользоваться
+- **Language:** Russian / English. Automatically detected from the Windows system language; the choice is saved in `settings.json`.
+- **Theme:** Auto / Light / Dark. In Auto mode it follows the Windows appearance; the choice is saved in `settings.json`.
 
-1. Установите **.NET 8 Desktop Runtime** (если ещё не установлен): https://dotnet.microsoft.com/download/dotnet/8.0
-2. Запустите `DiscordGameDetector.exe`.
-3. Найдите игру через поиск или введите имя процесса вручную в Manual Mode.
-4. Нажмите **Run**. Чтобы остановить — **Stop**.
-5. В Discord появится статус игры с иконкой.
+## Usage
 
-## Где хранятся данные
+1. Install **.NET 8 Desktop Runtime** (if not already installed): https://dotnet.microsoft.com/download/dotnet/8.0
+2. Run `DiscordGameDetector.exe`.
+3. Find a game via search or enter a process name manually in Manual Mode.
+4. Press **Run**. To stop — press **Stop**.
+5. Discord will show the game status with its icon.
 
-Все файлы программы лежат в `%LOCALAPPDATA%\DiscordGameDetector` (по умолчанию `C:\Users\<имя>\AppData\Local\DiscordGameDetector`):
+## Manual Mode
 
-- `DiscordGameDetector.exe` — сама программа
-- `detectable.json` — кэш списка игр Discord
-- `games\` — копии запускаемых процессов
-- `settings.json` — выбор языка и темы
-- `icon.ico` — иконка программы
+Manual Mode lets you run any process name that isn't in the detectable list. Just type the executable name (e.g. `minecraft.windows.exe`) and press Run — the program will copy itself under that name and launch it.
 
-Ярлык на рабочем столе опционален; его `WorkingDirectory` должен указывать на папку с программой.
+## Data location
 
-## Сборка из исходников
+All program files live in `%LOCALAPPDATA%\DiscordGameDetector` (by default `C:\Users\<name>\AppData\Local\DiscordGameDetector`):
 
-Требуется .NET 8 SDK.
+- `DiscordGameDetector.exe` — the program itself
+- `detectable.json` — cached Discord game list
+- `games\` — copies of launched processes
+- `settings.json` — language and theme selection
+- `icon.ico` — program icon
+
+A desktop shortcut is optional; its `WorkingDirectory` must point to the program folder.
+
+## ⚠️ Discord ToS warning
+
+The program **does not patch or inject into Discord** — it only launches separate processes with game names. Usage may violate Discord's Terms of Service (ToS) and result in an account ban. You use this program at your own risk. The author is not responsible for bans.
+
+## Build
+
+Requires .NET 8 SDK.
 
 ```bash
 dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
 ```
 
-Готовый `DiscordGameDetector.exe` окажется в `bin\Release\net8.0-windows\win-x64\publish\`.
+The finished `DiscordGameDetector.exe` will be in `bin\Release\net8.0-windows\win-x64\publish\`.
 
-## ⚠️ Предупреждение о ToS Discord
+## License
 
-Программа **не патчит и не инжектит Discord** — она только запускает отдельные процессы с именами игр. Использование может нарушать Условия обслуживания Discord (ToS) и привести к блокировке аккаунта. Вы используете программу на свой страх и риск. Автор не несет ответственности за блокировки.
+MIT License
 
-## Лицензия
-
-MIT
+Copyright (c) 2026 cropsyy
