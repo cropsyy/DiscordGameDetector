@@ -7,3 +7,7 @@ settings.json
 *.suo
 .vs/
 publish/
+
+DiscordGameDetector.exe
+detectable.json
+settings.json
